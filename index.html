@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F4F3EF">
+<title>Text-Driven Compositional Foley Sound Generation With Measured-Attribute Captions and Conditional Flow Matching</title>
+<meta name="description" content="Audio demo page: a text-only Foley generator trained on measured-attribute captions (FoleyComp) with Schrödinger-bridge conditional flow matching.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* Same system as jjj33325.github.io/sbcfm-demo: violet = ours, teal = interactive. */
+  :root{
+    --paper:#F4F3EF; --card:#FFFFFF; --ink:#17171B; --dim:#6A6A75; --faint:#9A9AA4;
+    --rule:#DEDDD7; --rule-lo:#E8E7E2; --violet:#440154; --violet-lo:#7A3E8C;
+    --violet-wash:rgba(68,1,84,.055); --teal:#1B7F7A; --yellow:#FDE725; --wrap:1080px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:74px}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:16.5px;line-height:1.72;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:var(--wrap);margin:0 auto;padding:0 30px}
+  a{color:var(--teal);text-decoration:none} a:hover{color:var(--violet)}
+  :focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:3px}
+  p{margin:0 0 1.05em}
+  h1,h2,h3{font-family:"Outfit",system-ui,sans-serif;letter-spacing:-.015em;margin:0}
+  h1{font-size:clamp(1.9rem,3.8vw,2.8rem);font-weight:600;line-height:1.16}
+  h1 .hl{color:var(--violet);background:linear-gradient(transparent 62%, rgba(253,231,37,.55) 62%)}
+  h2{font-size:clamp(1.5rem,2.5vw,2.05rem);font-weight:600;line-height:1.2}
+
+  nav.bar{position:sticky;top:0;z-index:60;background:rgba(244,243,239,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--rule-lo)}
+  .bar-in{max-width:var(--wrap);margin:0 auto;padding:0 30px;height:50px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+  .bar-name{font-family:"Outfit",sans-serif;font-weight:700;font-size:.95rem;white-space:nowrap}
+  .bar-name span{color:var(--violet)}
+  .bar-links{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none}
+  .bar-links::-webkit-scrollbar{display:none}
+  .bar-links a{font-family:"JetBrains Mono",monospace;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);white-space:nowrap}
+  .bar-links a:hover{color:var(--ink)}
+
+  header{padding:60px 0 0;text-align:center}
+  .kicker{display:inline-flex;align-items:center;gap:10px;font-family:"JetBrains Mono",monospace;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);border:1px solid var(--rule);border-radius:999px;padding:6px 16px;margin-bottom:26px;background:var(--card)}
+  .kicker b{color:var(--teal);font-weight:500}
+  .kicker i{width:5px;height:5px;border-radius:50%;background:var(--violet);display:block}
+  header h1{margin:0 auto 22px;max-width:30ch}
+  .byline{font-family:"Outfit",sans-serif;font-weight:500;font-size:1.16rem;margin:0 0 3px}
+  .affil{color:var(--dim);font-size:.9rem;margin:0 0 26px}
+  .pills{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin-bottom:40px}
+  .pill{display:inline-flex;align-items:center;gap:8px;font-family:"Outfit",sans-serif;font-weight:500;font-size:.85rem;padding:9px 20px;border-radius:999px;background:var(--ink);color:#fff;border:1px solid var(--ink);transition:background .16s,border-color .16s}
+  .pill:hover{background:var(--violet);border-color:var(--violet);color:#fff}
+  .pill.solid{background:var(--violet);border-color:var(--violet)}
+  .pill.solid:hover{background:var(--teal);border-color:var(--teal)}
+  .pill svg{width:14px;height:14px;fill:currentColor}
+
+  /* ---------- hero band: three couplings, same endpoints ---------- */
+  .band{background:var(--card);border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-bottom:38px}
+  .band canvas{width:100%;height:330px;display:block}
+  .band-cap{display:flex;justify-content:space-between;gap:14px;font-family:"JetBrains Mono",monospace;font-size:.64rem;color:var(--faint);padding:9px 16px;border-top:1px solid var(--rule-lo);text-align:left}
+  .band-cap .mid{color:var(--violet-lo)}
+
+  .tldr{text-align:left;max-width:92ch;margin:0 auto;padding:0 0 32px;font-size:1.02rem;color:var(--dim)}
+  .tldr b.k{font-family:"JetBrains Mono",monospace;font-size:.72rem;letter-spacing:.12em;color:var(--teal);margin-right:10px}
+  .tldr strong{color:var(--ink);font-weight:600}
+  .tldr em{font-style:normal;color:var(--violet);font-weight:700}
+
+  section{padding:70px 0;border-top:1px solid var(--rule)}
+  .head{margin-bottom:30px}
+  .eyebrow{font-family:"JetBrains Mono",monospace;font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);display:block;margin-bottom:9px}
+  .lede{color:var(--dim);max-width:76ch;margin-top:12px;font-size:1rem}
+  .lede strong{color:var(--ink);font-weight:600}
+  .abs{max-width:92ch}
+  .abs p{font-size:1.03rem;line-height:1.82;color:var(--dim);margin:0}
+  .abs strong{color:var(--ink);font-weight:600}
+  .abs em{font-style:normal;color:var(--violet);font-weight:700}
+
+  figure{margin:0 0 44px}
+  figure:last-child{margin-bottom:0}
+  figure img{width:100%;display:block;background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:12px}
+  figcaption{font-size:.83rem;line-height:1.7;color:var(--dim);margin-top:12px}
+  figcaption b{color:var(--ink);font-weight:600}
+
+  /* tabs + audio table */
+  .group{font-family:"JetBrains Mono",monospace;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:0 0 8px}
+  .tabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
+  .tab{font-family:"Outfit",sans-serif;font-weight:500;font-size:.85rem;padding:8px 17px;border-radius:999px;border:1px solid var(--rule);background:var(--card);color:var(--dim);cursor:pointer;transition:.16s}
+  .tab:hover{color:var(--ink);border-color:var(--violet-lo)}
+  .tab[aria-selected="true"]{background:var(--violet);border-color:var(--violet);color:#fff}
+  .req{background:var(--card);border:1px solid var(--rule);border-left:3px solid var(--violet);border-radius:8px;padding:14px 18px;margin:8px 0 18px;font-family:"Outfit",sans-serif;font-size:1.12rem;font-weight:500;line-height:1.45}
+  .req small{display:block;font-family:"JetBrains Mono",monospace;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-weight:400;margin-bottom:4px}
+  .atable{width:100%;border-collapse:collapse;table-layout:fixed}
+  .atable td{padding:10px 13px;border-bottom:1px solid var(--rule-lo);vertical-align:middle}
+  .atable td.sys{width:260px;font-family:"Outfit",sans-serif;font-weight:600;font-size:.94rem}
+  .atable td.sys small{display:block;font-family:"JetBrains Mono",monospace;font-size:.63rem;color:var(--faint);font-weight:400;margin-top:1px}
+  .atable tr.ours td{background:var(--violet-wash)}
+  .atable tr.ours td.sys{box-shadow:inset 3px 0 0 var(--violet);color:var(--violet)}
+  .atable tr.orig td{background:rgba(0,0,0,.022)}
+  .atable tr.orig td.sys{box-shadow:inset 3px 0 0 var(--faint)}
+  audio{width:100%;height:34px;display:block}
+
+  .mtable{width:100%;border-collapse:collapse;font-family:"JetBrains Mono",monospace;font-size:.78rem;font-variant-numeric:tabular-nums}
+  .mcap{font-size:.86rem;color:var(--dim);margin:0 0 14px;line-height:1.65}
+  .mcap b{color:var(--ink);font-weight:600}
+  .mtable th,.mtable td{padding:9px 10px;border-bottom:1px solid var(--rule-lo);text-align:right;white-space:nowrap}
+  .mtable th:first-child,.mtable td:first-child{text-align:left}
+  .mtable thead th{color:var(--faint);font-weight:400;font-size:.66rem;letter-spacing:.07em;border-bottom:1px solid var(--rule)}
+  .mtable tr.grp td{color:var(--faint);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;padding-top:14px}
+  .mtable tbody tr.best td{background:var(--violet-wash);color:var(--violet);font-weight:500}
+  .mtable tbody tr.ref td{color:var(--faint)}
+  .b{font-weight:700}
+  .scroll{overflow-x:auto}
+
+  .cite{border:1px solid var(--rule);border-radius:8px;background:var(--card);padding:20px 22px;font-family:"JetBrains Mono",monospace;font-size:.72rem;line-height:1.85;color:var(--dim);white-space:pre;overflow-x:auto;margin:0}
+  footer{padding:44px 0 80px;border-top:1px solid var(--rule)}
+  footer p{color:var(--faint);font-size:.84rem;margin:0}
+
+  @media (max-width:900px){
+    .band canvas{height:270px}
+    .band-cap{justify-content:center} .band-cap span:not(.mid){display:none}
+    .atable td.sys{width:130px;font-size:.84rem}
+    .atable td{padding:9px 6px}
+    .bar-name{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<nav class="bar">
+  <div class="bar-in">
+    <span class="bar-name"><span>Text-to-Foley</span> · SB-CFM</span>
+    <div class="bar-links">
+      <a href="#abstract">Abstract</a>
+      <a href="#method">Method</a>
+      <a href="#flow">Flow</a>
+      <a href="#samples">Demo</a>
+      <a href="#results">Results</a>
+      <a href="#cite">Cite</a>
+    </div>
+  </div>
+</nav>
+
+<header>
+  <div class="wrap">
+    <span class="kicker"><i></i> <b>Text-to-Foley</b> · measured-attribute captions · conditional flow matching</span>
+    <h1>Text-Driven Compositional Foley Sound Generation With <span class="hl">Measured-Attribute Captions</span> and Conditional Flow Matching</h1>
+    <p class="byline">Eojin Kim, &nbsp;Chanjun Chun</p>
+    <p class="affil">@ Chosun University · Glosori Inc.</p>
+
+    <div class="pills">
+      <a class="pill solid" href="#samples"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Listen</a>
+      <a class="pill" href="#method">Method</a>
+      <a class="pill" href="#flow">Flow</a>
+    </div>
+
+    <div class="band">
+      <canvas id="flows" aria-label="Animated comparison of three couplings between the same Gaussian sources and the same data points. Independent coupling: paths cross. Optimal-transport coupling within condition groups: straight paths that do not cross inside a group. Schrödinger-bridge coupling: the same optimal-transport pairs, with Brownian-bridge noise that vanishes at both ends."></canvas>
+      <div class="band-cap">
+        <span>t = 0 &nbsp;·&nbsp; x₀ ~ N(0, I)</span>
+        <span class="mid">x_t = (1−t)x₀ + t x₁ + σ√(t(1−t)) ε</span>
+        <span>x₁ ~ q₁(· | y) &nbsp;·&nbsp; t = 1</span>
+      </div>
+    </div>
+
+    <p class="tldr">
+      <b class="k">TL;DR</b>
+      A <strong>text-only Foley generator</strong>: you write a sentence — what sounds, how it sounds, and how the events are combined — and get five seconds of 44.1 kHz audio. The attribute words it was trained on were <strong>measured from the signal</strong>, not described by a model, and the generator is a latent flow-matching transformer trained with a <strong>Schrödinger-bridge path on an optimal-transport plan</strong>. On 2,489 test requests it reaches <em>FAD 0.64</em> against 1.88–10.08 for six baselines, orders events correctly in 96% of sequences, and follows one-word attribute edits in 89% of pairs.
+    </p>
+  </div>
+</header>
+
+<!-- ================= ABSTRACT ================= -->
+<section id="abstract">
+  <div class="wrap">
+    <div class="head"><span class="eyebrow">Abstract</span><h2>Abstract</h2></div>
+    <div class="abs">
+      <p>Sound designers describe a Foley sound by how it is produced and how events are combined, but Foley generators are conditioned on labels or video, and text-to-audio (TTA) captions do not measure such attributes. We build a text-only Foley generator around how its text is constructed, used for training, and evaluated. From a label-only Foley dataset, we compose single, sequential, overlapping, and repeated five-second examples and describe each by facts—the human label, attributes measured from the signal relative to the same label, and verified phrases of an audio-language model—which a language model writes into sentences that must pass automatic checks; the attribute words agree with the measurements in 87–88% of cases against 60% by chance. A latent flow-matching transformer with classifier-free guidance is trained on these sentences and takes only a sentence at inference. On 2,489 test requests, it reaches a Fréchet audio distance (FAD) of 0.64–0.66 against 2.54–10.08 for four zero-shot systems and 1.88–3.25 for two TTA models trained on the same corpus, order accuracy of 0.95–0.96, and follows one-word attribute edits in 86–89% of pairs against 54–74%. Training on label-only captions raises FAD to 2.50 and leaves edits at chance. On 1,000 requests rewritten by a large language model, FAD stays at 0.70–0.82, but composition accuracy falls from 0.84 to 0.69, below both corpus-trained baselines (0.75). Among independent, optimal-transport, and Schrödinger-bridge couplings, SB-CFM gives the lowest FAD at one step and on validation, test, and rewritten requests and the highest edit accuracy.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= METHOD ================= -->
+<section id="method">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Method</span>
+      <h2>Measure the attributes, then let a language model only write them down</h2>
+      <p class="lede"><strong>FoleyComp</strong> turns the label-only FoleySet into text-conditioned training data. Clips are composed on a five-second canvas as single, sequential, overlapping, or repeated events; each attribute word — <em>sharply</em>, <em>large</em>, <em>bright</em>, <em>reverberant</em> — comes from a signal measurement relative to clips of the same label, and a sentence is kept only if it passes automatic checks.</p>
+    </div>
+    <figure>
+      <img src="assets/fig1_corpus.png" alt="Construction of FoleyComp: event analysis, composition on a five-second canvas, caption fields from label, measurement, and audio-language model, and caption realization with automatic checks." loading="lazy">
+      <figcaption><b>Fig. 1</b> — Construction of FoleyComp. (a) Event analysis decides each clip's role (impact, bed, segment). (b) Four composition types on a five-second canvas. (c) What sounds is fixed by the human label, how it sounds by measurement, and the audio-language model adds only a detail phrase grounded in its transcript. (d) A language model writes the fact list into a sentence that must pass every automatic check.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/fig2_overview.png" alt="Overview of the text-only generator: condition-group OT pairing, Schrödinger-bridge path, MMDiT velocity network with frozen FLAN-T5; inference with classifier-free guidance and an Euler solver." loading="lazy">
+      <figcaption><b>Fig. 2</b> — The generator. <b>Training:</b> an audio latent and a Gaussian source are paired by optimal transport <b>within their condition group</b> (same top-level sound category), joined by a <b>Schrödinger-bridge path</b>, and an MMDiT velocity network conditioned on frozen FLAN-T5 regresses the bridge velocity. <b>Inference:</b> the sentence is the only input; 100 Euler steps with classifier-free guidance (w = 3), then the VAE decoder.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================= FLOW ================= -->
+<section id="flow">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Flow matching</span>
+      <h2>Which source each sound comes from, and how it travels</h2>
+      <p class="lede">The three variants share the network, data, and sampler and differ only in two choices. <strong>The coupling</strong> decides which noise sample each data latent is transported from: independent pairing (I-CFM) lets paths cross, so the regression target averages over crossings; an optimal-transport plan solved within each sound category (OT-CFM) pairs nearby points and straightens the paths. <strong>The bridge</strong> decides how a fixed pair is traversed: SB-CFM keeps the same OT pairs and adds Brownian-bridge noise of scale σ√(t(1−t)), which vanishes at both ends, so the network also learns the velocity slightly off each straight path. Setting σ = 0 recovers OT-CFM exactly.</p>
+    </div>
+    <figure>
+      <img src="assets/fig4_steps_sigma.png" alt="FAD of SB-CFM on the validation split versus the number of Euler steps and versus the bridge scale sigma." loading="lazy">
+      <figcaption><b>Fig. 4</b> — Validation FAD (w = 3). (a) Versus Euler steps: at <b>one step</b> the coupling matters most — FAD 6.66 (I-CFM) → 5.85 (OT-CFM) → <b>5.36 (SB-CFM)</b>; from 25 steps on, quality saturates and SB-CFM stays lowest (0.73–0.75). (b) Versus the bridge scale σ at 100 steps; σ = 0 is OT-CFM and σ = 0.5 is selected.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================= DEMO ================= -->
+<section id="samples">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Audio samples</span>
+      <h2>Seven requests, one sentence in, five seconds out</h2>
+      <p class="lede">The first three requests are in the wording of the test corpus and describe one composition type each; the last four are in the freer wording of the LLM rewrites and combine several types. Each system generated one clip per request with its official settings; SB-CFM uses 100 Euler steps and w = 3. The ground-truth audio is shown for reference and was never an input.</p>
+    </div>
+    <p class="group">Single type · corpus wording</p>
+    <div class="tabs" role="tablist" id="tabs1"></div>
+    <p class="group">Combined · free wording</p>
+    <div class="tabs" role="tablist" id="tabs2"></div>
+    <div class="req" id="reqtext"></div>
+    <div class="scroll">
+      <table class="atable"><tbody id="abody"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RESULTS ================= -->
+<section id="results">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Results</span>
+      <h2>Quality, composition, and control</h2>
+      <p class="lede">2,489 test requests. <strong>Order</strong>: fraction of sequential requests whose events are detected in the requested order. <strong>Attribute edits</strong>: one slot word is replaced by its opposite (sharply ↔ gently, small ↔ large, dry ↔ reverberant, once ↔ rapidly) with the same initial noise; the score is the fraction of pairs whose measurement moves in the edited direction (chance 0.5).</p>
+    </div>
+    <div class="scroll" style="margin-bottom:48px">
+      <p class="mcap"><b>Table 1.</b> Overall comparison (our variants: mean over three seeds, 100 steps, w = 3). CLAP favors TangoFlux, which was optimized with CLAP-ranked preferences; its in-domain score exceeds even the ground truth.</p>
+      <table class="mtable">
+        <thead><tr><th>System</th><th>FAD ↓</th><th>CLAP ↑</th><th>Order ↑</th><th>Attribute edits ↑</th></tr></thead>
+        <tbody>
+          <tr class="grp"><td colspan="5">Zero-shot</td></tr>
+          <tr><td>AudioLDM 2</td><td>2.544</td><td>0.321</td><td>0.416</td><td>0.622</td></tr>
+          <tr><td>TangoFlux</td><td>5.669</td><td>0.388</td><td>0.558</td><td>0.615</td></tr>
+          <tr><td>MMAudio</td><td>3.995</td><td>0.405</td><td>0.420</td><td>0.624</td></tr>
+          <tr><td>MeanAudio</td><td>10.083</td><td>0.374</td><td>0.495</td><td>0.539</td></tr>
+          <tr class="grp"><td colspan="5">Trained on FoleyComp</td></tr>
+          <tr><td>MeanAudio, in-domain</td><td>3.251</td><td>0.359</td><td>0.913</td><td>0.701</td></tr>
+          <tr><td>TangoFlux, in-domain</td><td>1.878</td><td class="b">0.429</td><td>0.801</td><td>0.739</td></tr>
+          <tr><td>I-CFM</td><td>0.641</td><td>0.378</td><td>0.962</td><td>0.858</td></tr>
+          <tr><td>OT-CFM (gc-OT)</td><td>0.657</td><td>0.380</td><td>0.950</td><td>0.875</td></tr>
+          <tr class="best"><td>SB-CFM (gc-OT, ours)</td><td class="b">0.637</td><td>0.382</td><td class="b">0.964</td><td class="b">0.886</td></tr>
+          <tr class="ref"><td>Ground truth</td><td>–</td><td>0.394</td><td>0.950</td><td>–</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figure>
+      <img src="assets/fig5_qualitative.jpg" alt="Spectrograms: composition control for a sequence, an overlap, and a repetition request (SB-CFM, MMAudio, TangoFlux), and counterfactual edits of manner and acoustics with SB-CFM." loading="lazy">
+      <figcaption><b>Fig. 5</b> — (a) Composition control on the first test request of each composition type (seed 0, 100 steps, w = 3, chosen by rule rather than by quality). (b) Counterfactual edits with SB-CFM: one attribute phrase is changed and the initial noise is kept; the measurement the phrase controls moves in the requested direction.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================= CITE ================= -->
+<section id="cite">
+  <div class="wrap">
+    <div class="head"><span class="eyebrow">Cite</span><h2>Citation</h2></div>
+    <div class="cite">@article{kim2026foleytta,
+  title   = {Text-Driven Compositional Foley Sound Generation With Measured-Attribute Captions and Conditional Flow Matching},
+  author  = {Kim, Eojin and Chun, Chanjun},
+  journal = {IEEE Access},
+  year    = {2026}
+}</div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Eojin Kim and Chanjun Chun · Chosun University · Glosori Inc. · <a href="mailto:jjj333@chosun.ac.kr">jjj333@chosun.ac.kr</a></p>
+  </div>
+</footer>
+
+<script>
+/* =========================================================================
+   EDIT HERE. Files live at:  audio/<folder>/<folder>_<request id>.wav
+   ========================================================================= */
+const REQUESTS = [
+  { id: "1_sequence",        tab: "Sequence",             group: 1, text: "Small keys jingle, then a door is unlocked and opened, then a light switch clicks once." },
+  { id: "2_overlap",         tab: "Overlap",              group: 1, text: "Fast keyboard typing continues quietly in the background, while a computer mouse clicks up close." },
+  { id: "3_repetition",      tab: "Repetition",           group: 1, text: "Someone knocks on a door three times." },
+  { id: "4_seq_overlap",     tab: "Seq. + Overlap",       group: 2, text: "Fast running footsteps, then a loud thud as a glass shatters at the same moment." },
+  { id: "5_seq_rep",         tab: "Seq. + Rep.",          group: 2, text: "A woman sneezes twice, then a zipper is zipped up quickly." },
+  { id: "6_overlap_rep",     tab: "Overlap + Rep.",       group: 2, text: "Water runs from a faucet in the background, while someone taps a cup with a spoon three times." },
+  { id: "7_seq_overlap_rep", tab: "Seq. + Overlap + Rep.", group: 2, text: "Footsteps continue in the background; over them, an umbrella is opened, then coins jingle twice." }
+];
+const SYSTEMS = [
+  { dir: "Original",  label: "Ground truth",          note: "FoleyComp test audio",          cls: "orig" },
+  { dir: "AudioLDM2", label: "AudioLDM 2",            note: "zero-shot · 200 steps" },
+  { dir: "MMAudio",   label: "MMAudio",               note: "zero-shot, text only · 25 steps" },
+  { dir: "MeanAudio", label: "MeanAudio, in-domain",  note: "trained on FoleyComp · 1 step" },
+  { dir: "TangoFlux", label: "TangoFlux, in-domain",  note: "fine-tuned on FoleyComp · 50 steps" },
+  { dir: "SB-CFM",    label: "SB-CFM (ours)",         note: "gc-OT, σ = 0.5 · 100 steps, w = 3", cls: "ours" }
+];
+/* ========================================================================= */
+
+const bodyEl = document.getElementById("abody"), reqEl = document.getElementById("reqtext");
+const enc = s => encodeURIComponent(s);
+function render(r) {
+  reqEl.innerHTML = `<small>${r.group === 1 ? "Single type" : "Combined"} · ${r.tab}</small>“${r.text}”`;
+  bodyEl.innerHTML = SYSTEMS.map(s =>
+    `<tr class="${s.cls || ""}"><td class="sys">${s.label}<small>${s.note}</small></td>` +
+    `<td><audio controls preload="none" src="audio/${enc(s.dir)}/${enc(s.dir + "_" + r.id)}.wav"></audio></td></tr>`).join("");
+}
+REQUESTS.forEach((r, i) => {
+  const b = document.createElement("button");
+  b.className = "tab"; b.type = "button"; b.setAttribute("role", "tab"); b.textContent = r.tab;
+  b.setAttribute("aria-selected", i === 0 ? "true" : "false");
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", "false"));
+    b.setAttribute("aria-selected", "true"); render(r);
+  });
+  document.getElementById(r.group === 1 ? "tabs1" : "tabs2").appendChild(b);
+});
+render(REQUESTS[0]);
+// one clip at a time
+document.addEventListener("play", e => document.querySelectorAll("audio").forEach(a => { if (a !== e.target) a.pause(); }), true);
+
+/* ---- hero band: the same sources and data under three couplings ----
+   Illustration in one dimension (time on x, state on y), not the trained model.
+   Data come in three condition groups (colour). I-CFM pairs sources and data at random;
+   OT-CFM and SB-CFM pair them by exact OT inside each group (in 1-D: sorted matching);
+   SB-CFM adds a Brownian bridge sigma*sqrt(t(1-t)) that is pinned at both ends. */
+(function () {
+  const c = document.getElementById("flows"), ctx = c.getContext("2d");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const W_SMALL = () => c.clientWidth < 600;
+  const PER = 6, STEPS = 160, SIGMA = 0.32;
+  const COLORS = ["#440154", "#21918C", "#E3A008"];                 // viridis ends + amber
+  const CENTERS = [-1.15, 0, 1.15];
+  const LANES = [
+    { name: "I-CFM", sub: W_SMALL() ? "independent" : "independent pairing" },
+    { name: "OT-CFM", sub: W_SMALL() ? "group OT, σ=0" : "OT within group, σ = 0" },
+    { name: "SB-CFM", sub: W_SMALL() ? "OT + bridge" : "same OT pairs + bridge", ours: true }
+  ];
+  let lanes = [], t0 = 0;
+  const randn = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.2832 * v); };
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function make() {
+    // shared endpoints for all three lanes
+    const data = [], src = [];
+    CENTERS.forEach((m, g) => { for (let k = 0; k < PER; k++) { data.push({ y: m + randn() * 0.09, g }); src.push({ y: randn() * 0.8, g }); } });
+    const n = data.length;
+    // independent: a random permutation over the whole batch
+    const perm = [...Array(n).keys()].sort(() => Math.random() - 0.5);
+    const indep = data.map((d, j) => ({ y0: src[perm[j]].y, y1: d.y, g: d.g }));
+    // group OT: inside each group, sorted sources -> sorted data (exact 1-D OT for squared cost)
+    const ot = [];
+    CENTERS.forEach((_, g) => {
+      const S = src.filter(s => s.g === g).map(s => s.y).sort((a, b) => a - b);
+      const D = data.filter(d => d.g === g).map(d => d.y).sort((a, b) => a - b);
+      D.forEach((y1, k) => ot.push({ y0: S[k], y1, g }));
+    });
+    const straight = p => Array.from({ length: STEPS + 1 }, (_, s) => { const t = s / STEPS; return (1 - t) * p.y0 + t * p.y1; });
+    const bridge = p => {                                    // Brownian bridge: W(t) - t W(1)
+      const w = [0]; for (let s = 1; s <= STEPS; s++) w.push(w[s - 1] + randn() / Math.sqrt(STEPS));
+      return w.map((ws, s) => { const t = s / STEPS; return (1 - t) * p.y0 + t * p.y1 + SIGMA * (ws - t * w[STEPS]); });
+    };
+    lanes = [indep.map(p => ({ g: p.g, pts: straight(p) })), ot.map(p => ({ g: p.g, pts: straight(p) })), ot.map(p => ({ g: p.g, pts: bridge(p) }))];
+  }
+  function draw(now) {
+    const W = c.clientWidth, H = c.clientHeight, laneH = H / 3;
+    const left = W < 600 ? 104 : 200, right = 22;
+    const X = t => left + t * (W - left - right);
+    const prog = reduced ? 1 : Math.min(1, ((now - t0) / 3200) % 1.45);
+    const last = Math.floor(prog * STEPS);
+    ctx.clearRect(0, 0, W, H);
+    LANES.forEach((L0, li) => {
+      const L = { ...L0, sub: typeof L0.sub === "function" ? L0.sub() : L0.sub };
+      const top = li * laneH, mid = top + laneH / 2;
+      const Y = v => mid + v * (laneH / 2 - 10) / 1.75;
+      if (li) { ctx.strokeStyle = "#E8E7E2"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, top); ctx.lineTo(W, top); ctx.stroke(); }
+      if (L.ours) {                                        // the sigma_t lens
+        ctx.beginPath();
+        for (let s = 0; s <= STEPS; s++) { const t = s / STEPS; ctx.lineTo(X(t), Y(-1.5 * Math.sqrt(t * (1 - t)))); }
+        for (let s = STEPS; s >= 0; s--) { const t = s / STEPS; ctx.lineTo(X(t), Y(1.5 * Math.sqrt(t * (1 - t)))); }
+        ctx.closePath(); ctx.fillStyle = "rgba(68,1,84,.06)"; ctx.fill();
+      }
+      ctx.textBaseline = "middle"; ctx.textAlign = "left";
+      ctx.font = `600 ${W < 600 ? 12 : 14}px Outfit, sans-serif`; ctx.fillStyle = L.ours ? "#440154" : "#17171B";
+      ctx.fillText(L.name, 14, mid - 9);
+      ctx.font = `400 ${W < 600 ? 8.5 : 10}px "JetBrains Mono", monospace`; ctx.fillStyle = "#9A9AA4";
+      ctx.fillText(L.sub, 14, mid + 9);
+      lanes[li].forEach(p => {
+        ctx.beginPath();
+        for (let s = 0; s <= last; s++) ctx.lineTo(X(s / STEPS), Y(p.pts[s]));
+        ctx.strokeStyle = COLORS[p.g] + (L.ours ? "D0" : "99"); ctx.lineWidth = L.ours ? 1.4 : 1.1; ctx.stroke();
+        ctx.beginPath(); ctx.arc(X(0), Y(p.pts[0]), 2, 0, 6.284); ctx.fillStyle = "#9A9AA4"; ctx.fill();
+        ctx.beginPath(); ctx.arc(X(1), Y(p.pts[STEPS]), 2.6, 0, 6.284); ctx.fillStyle = COLORS[p.g]; ctx.fill();
+        if (last > 0 && last < STEPS) { ctx.beginPath(); ctx.arc(X(last / STEPS), Y(p.pts[last]), 2.2, 0, 6.284); ctx.fillStyle = COLORS[p.g]; ctx.fill(); }
+      });
+    });
+    if (!reduced) { if (prog >= 1.44) { make(); t0 = now; } requestAnimationFrame(draw); }
+  }
+  resize(); make(); t0 = performance.now(); requestAnimationFrame(draw);
+  window.addEventListener("resize", () => { resize(); if (reduced) requestAnimationFrame(draw); });
+})();
+</script>
+</body>
+</html>
