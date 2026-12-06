@@ -217,9 +217,11 @@
   <div class="wrap">
     <div class="head">
       <span class="eyebrow">Audio samples</span>
-      <h2>Seven requests, one sentence in, five seconds out</h2>
-      <p class="lede">The first three requests are in the wording of the test corpus and describe one composition type each; the last four are in the freer wording of the LLM rewrites and combine several types. Each system generated one clip per request with its official settings; SB-CFM uses 100 Euler steps and w = 3. The ground-truth audio is shown for reference and was never an input.</p>
+      <h2>One sentence in, five seconds out</h2>
+      <p class="lede">Each request is the only input to the generator. SB-CFM uses 100 Euler steps and w = 3; baselines use their official settings. The ground-truth audio is shown for reference and was never an input.</p>
     </div>
+    <p class="lede" id="pending" hidden>Audio samples will be added soon.</p>
+    <div id="demo">
     <p class="group">Single type · corpus wording</p>
     <div class="tabs" role="tablist" id="tabs1"></div>
     <p class="group">Combined · free wording</p>
@@ -227,6 +229,7 @@
     <div class="req" id="reqtext"></div>
     <div class="scroll">
       <table class="atable"><tbody id="abody"></tbody></table>
+    </div>
     </div>
   </div>
 </section>
@@ -289,14 +292,10 @@
 /* =========================================================================
    EDIT HERE. Files live at:  audio/<folder>/<folder>_<request id>.wav
    ========================================================================= */
+// Add one entry per request; group 1 = single type (corpus wording), group 2 = combined (free wording).
+// Example: { id: "1_sequence", tab: "Sequence", group: 1, text: "Small keys jingle, then ..." },
+// The page then plays  audio/<SYSTEMS[i].dir>/<SYSTEMS[i].dir>_<id>.wav  for every system below.
 const REQUESTS = [
-  { id: "1_sequence",        tab: "Sequence",             group: 1, text: "Small keys jingle, then a door is unlocked and opened, then a light switch clicks once." },
-  { id: "2_overlap",         tab: "Overlap",              group: 1, text: "Fast keyboard typing continues quietly in the background, while a computer mouse clicks up close." },
-  { id: "3_repetition",      tab: "Repetition",           group: 1, text: "Someone knocks on a door three times." },
-  { id: "4_seq_overlap",     tab: "Seq. + Overlap",       group: 2, text: "Fast running footsteps, then a loud thud as a glass shatters at the same moment." },
-  { id: "5_seq_rep",         tab: "Seq. + Rep.",          group: 2, text: "A woman sneezes twice, then a zipper is zipped up quickly." },
-  { id: "6_overlap_rep",     tab: "Overlap + Rep.",       group: 2, text: "Water runs from a faucet in the background, while someone taps a cup with a spoon three times." },
-  { id: "7_seq_overlap_rep", tab: "Seq. + Overlap + Rep.", group: 2, text: "Footsteps continue in the background; over them, an umbrella is opened, then coins jingle twice." }
 ];
 const SYSTEMS = [
   { dir: "Original",  label: "Ground truth",          note: "FoleyComp test audio",          cls: "orig" },
@@ -326,7 +325,9 @@ REQUESTS.forEach((r, i) => {
   });
   document.getElementById(r.group === 1 ? "tabs1" : "tabs2").appendChild(b);
 });
-render(REQUESTS[0]);
+if (REQUESTS.length) render(REQUESTS[0]);
+else { document.getElementById("demo").hidden = true; document.getElementById("pending").hidden = false; }
+document.querySelectorAll(".group").forEach((g, i) => { if (!REQUESTS.some(r => r.group === i + 1)) g.hidden = true; });
 // one clip at a time
 document.addEventListener("play", e => document.querySelectorAll("audio").forEach(a => { if (a !== e.target) a.pause(); }), true);
 
