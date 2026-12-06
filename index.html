@@ -309,26 +309,29 @@
 
 <script>
 /* =========================================================================
-   Demo audio is described by audio/files.csv
-   (file, panel, system, request, caption, label). Edit the CSV, not this script.
-   panel "(a) <Type>"  -> composition card, one row per system, in CSV order
-   panel "(b) <slot>"  -> edit card, the two sentences side by side
+   Demo audio = the clips of Fig. 5 (files in audio/).
    ========================================================================= */
-function parseCSV(text) {
-  const rows = []; let row = [], cell = "", q = false;
-  text = text.replace(/^\ufeff/, "");
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
-    else if (ch === '"') q = true;
-    else if (ch === ",") { row.push(cell); cell = ""; }
-    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
-    else cell += ch;
-  }
-  if (cell || row.length) { row.push(cell); rows.push(row); }
-  const head = rows.shift().map(h => h.trim());
-  return rows.filter(r => r.some(c => c.trim())).map(r => Object.fromEntries(head.map((h, k) => [h, (r[k] || "").trim()])));
-}
+const SEQ = "A small, bright sound of wood breaking is followed by a few gentle punches from a large person.";
+const OVL = "Background of liquid smoothly pouring into a glass, over which large ice cubes are heard clinking sharply in a plastic container up close.";
+const REP = "A piece of crisp, large cloth moving briskly, repeated three times.";
+const ACOU = w => `A sheet of paper is torn briskly, repeatedly, producing a ${w}, crisp sound from a small piece of paper with a bright texture.`;
+const RATE = w => `A sharp, ${w} repeated sound from a fairly large stapler, with a bright texture.`;
+const TF = "TangoFlux, in-domain", MA = "MeanAudio, in-domain", SB = "SB-CFM (ours)";
+const DEMO = [
+  { file: "a_seq_sbcfm.wav",         panel: "(a) Sequence",   system: SB, caption: SEQ, label: "2/2 events, in order" },
+  { file: "a_seq_tangoflux.wav",     panel: "(a) Sequence",   system: TF, caption: SEQ, label: "2/2 events, in order" },
+  { file: "a_seq_meanaudio.wav",     panel: "(a) Sequence",   system: MA, caption: SEQ, label: "2/2 events, in order" },
+  { file: "a_overlap_sbcfm.wav",     panel: "(a) Overlap",    system: SB, caption: OVL, label: "2/2 events" },
+  { file: "a_overlap_tangoflux.wav", panel: "(a) Overlap",    system: TF, caption: OVL, label: "2/2 events" },
+  { file: "a_overlap_meanaudio.wav", panel: "(a) Overlap",    system: MA, caption: OVL, label: "2/2 events" },
+  { file: "a_rep_sbcfm.wav",         panel: "(a) Repetition", system: SB, caption: REP, label: "3 bursts (3 requested)" },
+  { file: "a_rep_tangoflux.wav",     panel: "(a) Repetition", system: TF, caption: REP, label: "4 bursts (3 requested)" },
+  { file: "a_rep_meanaudio.wav",     panel: "(a) Repetition", system: MA, caption: REP, label: "6 bursts (3 requested)" },
+  { file: "b_acoustics_0_dry.wav",         panel: "(b) acoustics", system: SB, caption: ACOU("dry"),         label: "$T_{20}$ = 0.119 s" },
+  { file: "b_acoustics_1_reverberant.wav", panel: "(b) acoustics", system: SB, caption: ACOU("reverberant"), label: "$T_{20}$ = 0.292 s" },
+  { file: "b_rate_0_once.wav",             panel: "(b) rate",      system: SB, caption: RATE("once"),        label: "onsets = 1" },
+  { file: "b_rate_1_rapidly.wav",          panel: "(b) rate",      system: SB, caption: RATE("rapidly"),     label: "onsets = 18" }
+];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // "$T_{20}$ = 0.119 s" -> "T<sub>20</sub> = 0.119 s"
 const tex = s => esc(s).replace(/\$([A-Za-z])_\{?([^}$]+)\}?\$/g, "$1<sub>$2</sub>");
@@ -343,8 +346,8 @@ function diff(a, b) {
   return [A.slice(0, i).join(" "), A.slice(i, A.length - j).join(" "), B.slice(i, B.length - j).join(" "), A.slice(A.length - j).join(" ")];
 }
 
-fetch("audio/files.csv", { cache: "no-store" }).then(r => r.text()).then(t => {
-  const rows = parseCSV(t);
+{
+  const rows = DEMO;
   const panels = [];
   rows.forEach(r => { let p = panels.find(x => x.panel === r.panel); if (!p) panels.push(p = { panel: r.panel, rows: [] }); p.rows.push(r); });
 
@@ -367,7 +370,7 @@ fetch("audio/files.csv", { cache: "no-store" }).then(r => r.text()).then(t => {
       <div class="pair">${p.rows.map((r, k) => `<div class="side"><div class="tag"><b>${esc(k ? y : x)}</b><span>${tex(r.label)}</span></div>${player(r.file)}</div>`).join("")}</div>
     </div>`;
   }).join("");
-}).catch(e => console.error("files.csv:", e));
+}
 
 // one clip at a time
 document.addEventListener("play", e => document.querySelectorAll("audio").forEach(a => { if (a !== e.target) a.pause(); }), true);
