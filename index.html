@@ -185,7 +185,7 @@
 
     <p class="tldr">
       <b class="k">TL;DR</b>
-      A <strong>text-only Foley generator</strong>: you write a sentence — what sounds, how it sounds, and how the events are combined — and get five seconds of 44.1 kHz audio. The attribute words it was trained on were <strong>measured from the signal</strong>, not described by a model, and the generator is a latent flow-matching transformer trained with a <strong>Schrödinger-bridge path on an optimal-transport plan</strong>. On 2,489 test requests it reaches <em>FAD 0.64</em> against 1.88–10.08 for six baselines, orders events correctly in 96% of sequences, and follows one-word attribute edits in 89% of pairs. In a blind listening test with 20 listeners, it is rated highest in quality and relevance on combined requests in free wording.
+      A <strong>text-only Foley generator</strong>: you write a sentence — what sounds, how it sounds, and how the events are combined — and get five seconds of 44.1 kHz audio. The attribute words it was trained on were <strong>measured from the signal</strong>, not described by a model, and the generator is a latent flow-matching transformer trained with a <strong>Schrödinger-bridge path on an optimal-transport plan</strong>. On 2,489 test requests it reaches <em>FAD 0.64</em> against 1.88–10.08 for six baselines, orders events correctly in 96% of sequences, and follows one-word attribute edits in 89% of pairs. In a blind MOS test with 20 listeners, it receives the highest MOS in quality and relevance on combined requests in free wording.
     </p>
   </div>
 </header>
@@ -263,7 +263,7 @@
   <div class="wrap">
     <div class="head">
       <span class="eyebrow">Results</span>
-      <h2>Quality, composition, control, and listening</h2>
+      <h2>Quality, composition, control, and MOS</h2>
       <p class="lede">2,489 test requests. <strong>Order</strong>: fraction of sequential requests whose events are detected in the requested order. <strong>Attribute edits</strong>: one slot word is replaced by its opposite (sharply ↔ gently, small ↔ large, dry ↔ reverberant, once ↔ rapidly) with the same initial noise; the score is the fraction of pairs whose measurement moves in the edited direction (chance 0.5).</p>
     </div>
     <div class="scroll">
@@ -287,7 +287,7 @@
       </table>
     </div>
     <div class="scroll" style="margin-top:48px">
-      <p class="mcap"><b>Table 2.</b> Blind listening test with 20 listeners: the rated clips carried no system names, and every listener rated every system on the same seven requests under the same conditions (5-point scale, mean ± 95% confidence interval). Single type: three requests in the corpus wording; combined: four requests in free wording that combine several composition types. OVL: overall quality; REL: relevance to the request. The systems differ in every column (Friedman test, p &lt; 10<sup>−6</sup>; Kendall's W = 0.48–0.70).</p>
+      <p class="mcap"><b>Table 2.</b> MOS, blind, 20 listeners: the rated clips carried no system names, and every listener rated every system on the same seven requests under the same conditions (5-point scale, mean ± 95% confidence interval). Single type: three requests in the corpus wording; combined: four requests in free wording that combine several composition types. OVL: overall quality; REL: relevance to the request. The systems differ in every column (Friedman test, p &lt; 10<sup>−6</sup>; Kendall's W = 0.48–0.70).</p>
       <table class="mtable">
         <thead><tr><th></th><th colspan="2" style="text-align:center">Single type</th><th colspan="2" style="text-align:center">Combined</th></tr>
                <tr><th>System</th><th>OVL ↑</th><th>REL ↑</th><th>OVL ↑</th><th>REL ↑</th></tr></thead>
