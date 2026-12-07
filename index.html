@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#F4F3EF">
 <title>Text-Driven Compositional Foley Sound Generation With Measured-Attribute Captions and Conditional Flow Matching</title>
+<meta name="author" content="Eojin Kim, Nam In Park, Chanjun Chun">
 <meta name="description" content="Audio demo page: a text-only Foley generator trained on measured-attribute captions (FoleyComp) with Schrödinger-bridge conditional flow matching.">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -164,8 +165,8 @@
   <div class="wrap">
     <span class="kicker"><i></i> <b>Text-to-Foley</b> · measured-attribute captions · conditional flow matching</span>
     <h1>Text-Driven Compositional Foley Sound Generation With <span class="hl">Measured-Attribute Captions</span> and Conditional Flow Matching</h1>
-    <p class="byline">Eojin Kim, &nbsp;Chanjun Chun</p>
-    <p class="affil">@ Chosun University · Glosori Inc.</p>
+    <p class="byline">Eojin Kim<sup>1</sup>, &nbsp;Nam In Park<sup>2</sup>, &nbsp;Chanjun Chun<sup>1,3</sup></p>
+    <p class="affil"><sup>1</sup>Chosun University &nbsp;·&nbsp; <sup>2</sup>National Forensic Service &nbsp;·&nbsp; <sup>3</sup>Glosori Inc.</p>
 
     <div class="pills">
       <a class="pill solid" href="#samples"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Listen</a>
@@ -184,7 +185,7 @@
 
     <p class="tldr">
       <b class="k">TL;DR</b>
-      A <strong>text-only Foley generator</strong>: you write a sentence — what sounds, how it sounds, and how the events are combined — and get five seconds of 44.1 kHz audio. The attribute words it was trained on were <strong>measured from the signal</strong>, not described by a model, and the generator is a latent flow-matching transformer trained with a <strong>Schrödinger-bridge path on an optimal-transport plan</strong>. On 2,489 test requests it reaches <em>FAD 0.64</em> against 1.88–10.08 for six baselines, orders events correctly in 96% of sequences, and follows one-word attribute edits in 89% of pairs.
+      A <strong>text-only Foley generator</strong>: you write a sentence — what sounds, how it sounds, and how the events are combined — and get five seconds of 44.1 kHz audio. The attribute words it was trained on were <strong>measured from the signal</strong>, not described by a model, and the generator is a latent flow-matching transformer trained with a <strong>Schrödinger-bridge path on an optimal-transport plan</strong>. On 2,489 test requests it reaches <em>FAD 0.64</em> against 1.88–10.08 for six baselines, orders events correctly in 96% of sequences, and follows one-word attribute edits in 89% of pairs. In a blind listening test with 20 listeners, it is rated highest in quality and relevance on combined requests in free wording.
     </p>
   </div>
 </header>
@@ -194,7 +195,7 @@
   <div class="wrap">
     <div class="head"><span class="eyebrow">Abstract</span><h2>Abstract</h2></div>
     <div class="abs">
-      <p>Sound designers describe a Foley sound by how it is produced and how events are combined, but Foley generators are conditioned on labels or video, and text-to-audio (TTA) captions do not measure such attributes. We build a text-only Foley generator around how its text is constructed, used for training, and evaluated. From a label-only Foley dataset, we compose single, sequential, overlapping, and repeated five-second examples and describe each by facts—the human label, attributes measured from the signal relative to the same label, and verified phrases of an audio-language model—which a language model writes into sentences that must pass automatic checks; the attribute words agree with the measurements in 87–88% of cases against 60% by chance. A latent flow-matching transformer with classifier-free guidance is trained on these sentences and takes only a sentence at inference. On 2,489 test requests, it reaches a Fréchet audio distance (FAD) of 0.64–0.66 against 2.54–10.08 for four zero-shot systems and 1.88–3.25 for two TTA models trained on the same corpus, order accuracy of 0.95–0.96, and follows one-word attribute edits in 86–89% of pairs against 54–74%. Training on label-only captions raises FAD to 2.50 and leaves edits at chance. On 1,000 requests rewritten by a large language model, FAD stays at 0.70–0.82, but composition accuracy falls from 0.84 to 0.69, below both corpus-trained baselines (0.75). Among independent, optimal-transport, and Schrödinger-bridge couplings, SB-CFM gives the lowest FAD at one step and on validation, test, and rewritten requests and the highest edit accuracy.</p>
+      <p>Sound designers describe a Foley sound by how it is produced and how events are combined, but Foley generators are conditioned on labels or video, and text-to-audio (TTA) captions do not measure such attributes. We build a text-only Foley generator and focus on how its text is constructed, used for training, and evaluated. From a label-only Foley dataset, we compose single, sequential, overlapping, and repeated five-second examples and describe each by facts (the human label, attributes measured from the signal relative to the same label, and verified phrases of an audio-language model), which a language model writes into sentences that must pass automatic checks; the attribute words agree with the measurements in 87–88% of cases against 60% by chance. A latent flow-matching transformer with classifier-free guidance is trained on these sentences and takes only a sentence at inference. On 2,489 test requests, it reaches a Fréchet audio distance (FAD) of 0.64–0.66 against 2.54–10.08 for four zero-shot systems and 1.88–3.25 for two TTA models trained on the same corpus and follows one-word attribute edits in 86–89% of pairs against 54–74%. On 1,000 requests rewritten by a large language model, FAD stays at 0.70–0.82, but composition accuracy falls from 0.84 to 0.69, below both corpus-trained baselines (0.75). In a blind listening test, it is rated highest in quality and relevance on combined requests. Among independent, optimal-transport, and Schrödinger-bridge couplings, SB-CFM gives the lowest FAD at one step and on validation, test, and rewritten requests and the highest edit accuracy.</p>
     </div>
   </div>
 </section>
@@ -262,7 +263,7 @@
   <div class="wrap">
     <div class="head">
       <span class="eyebrow">Results</span>
-      <h2>Quality, composition, and control</h2>
+      <h2>Quality, composition, control, and listening</h2>
       <p class="lede">2,489 test requests. <strong>Order</strong>: fraction of sequential requests whose events are detected in the requested order. <strong>Attribute edits</strong>: one slot word is replaced by its opposite (sharply ↔ gently, small ↔ large, dry ↔ reverberant, once ↔ rapidly) with the same initial noise; the score is the fraction of pairs whose measurement moves in the edited direction (chance 0.5).</p>
     </div>
     <div class="scroll">
@@ -285,6 +286,20 @@
         </tbody>
       </table>
     </div>
+    <div class="scroll" style="margin-top:48px">
+      <p class="mcap"><b>Table 2.</b> Blind listening test, 20 listeners, mean ± 95% confidence interval (5-point scale). Single type: three requests in the corpus wording, one composition type each; combined: four requests in the LLM wording that combine several types. OVL: overall quality; REL: relevance to the request. The systems differ in every column (Friedman test, p &lt; 10<sup>−6</sup>; Kendall's W = 0.48–0.70).</p>
+      <table class="mtable">
+        <thead><tr><th></th><th colspan="2" style="text-align:center">Single type</th><th colspan="2" style="text-align:center">Combined</th></tr>
+               <tr><th>System</th><th>OVL ↑</th><th>REL ↑</th><th>OVL ↑</th><th>REL ↑</th></tr></thead>
+        <tbody>
+          <tr><td>AudioLDM 2</td><td>3.58 ± 0.36</td><td>4.00 ± 0.28</td><td>2.46 ± 0.43</td><td>3.05 ± 0.32</td></tr>
+          <tr><td>MMAudio</td><td>4.08 ± 0.24</td><td>3.82 ± 0.28</td><td>3.62 ± 0.35</td><td>4.03 ± 0.28</td></tr>
+          <tr><td>MeanAudio, in-domain</td><td>3.32 ± 0.39</td><td>3.82 ± 0.23</td><td>3.26 ± 0.42</td><td>3.95 ± 0.23</td></tr>
+          <tr><td>TangoFlux, in-domain</td><td class="b">4.23 ± 0.32</td><td class="b">4.57 ± 0.24</td><td>3.54 ± 0.41</td><td>4.31 ± 0.29</td></tr>
+          <tr class="best"><td>SB-CFM (ours)</td><td>4.12 ± 0.39</td><td>4.50 ± 0.25</td><td class="b">3.70 ± 0.42</td><td class="b">4.41 ± 0.28</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </section>
 
@@ -294,7 +309,7 @@
     <div class="head"><span class="eyebrow">Cite</span><h2>Citation</h2></div>
     <div class="cite">@article{kim2026foleytta,
   title   = {Text-Driven Compositional Foley Sound Generation With Measured-Attribute Captions and Conditional Flow Matching},
-  author  = {Kim, Eojin and Chun, Chanjun},
+  author  = {Kim, Eojin and Park, Nam In and Chun, Chanjun},
   journal = {IEEE Access},
   year    = {2026}
 }</div>
@@ -303,7 +318,7 @@
 
 <footer>
   <div class="wrap">
-    <p>Eojin Kim and Chanjun Chun · Chosun University · Glosori Inc. · <a href="mailto:jjj333@chosun.ac.kr">jjj333@chosun.ac.kr</a></p>
+    <p>Eojin Kim (Chosun University) · Nam In Park (National Forensic Service) · Chanjun Chun (Chosun University, Glosori Inc.) · <a href="mailto:jjj333@chosun.ac.kr">jjj333@chosun.ac.kr</a></p>
   </div>
 </footer>
 
